@@ -10,6 +10,8 @@ public class PlayerController : MonoBehaviour
 
     private Vector2Int currentPosition;
     private bool isSelected = false;
+    private bool showAllEnemyRanges;
+    private EnemyUnitController selectedEnemy;
     private UnitStats unitStats;
     private UnitManagementUI unitManagementUI;
     private GridOverlay gridOverlay;
@@ -73,6 +75,15 @@ public class PlayerController : MonoBehaviour
 
     private void Update()
     {
+        // Tab으로 전체 적 범위 표시를 켜고 끄며, 개별 선택 상태는 해제합니다.
+        if (Keyboard.current != null && Keyboard.current.tabKey.wasPressedThisFrame)
+        {
+            showAllEnemyRanges = !showAllEnemyRanges;
+            isSelected = false;
+            selectedEnemy = null;
+            UpdateRangeDisplay();
+        }
+
         if (TurnManager == null || !TurnManager.PlayerTurn)
             return;
 
@@ -98,24 +109,68 @@ public class PlayerController : MonoBehaviour
             Mathf.RoundToInt(mousePosition.y / gridManager.cellSize)
         );
 
-        if (clickedPosition == currentPosition)
-        {
-            isSelected = true;
-            CalculateMoveRange();
-            Debug.Log("플레이어 선택!");
-            return;
-        }
-
-        if (!isSelected)
-            return;
-
+        // 점유된 칸을 먼저 확인해 적 클릭은 공격 또는 적 범위 선택으로 처리합니다.
         if (gridManager.TryGetOccupant(clickedPosition, out GameObject occupant))
         {
+            EnemyUnitController enemy = occupant.GetComponent<EnemyUnitController>();
             UnitStats targetStats = occupant.GetComponent<UnitStats>();
+            if (enemy != null && targetStats != null && targetStats.team == Team.Enemy)
+            {
+                if (isSelected)
+                {
+                    TryAttack(targetStats, clickedPosition);
+                    return;
+                }
+
+                showAllEnemyRanges = false;
+                selectedEnemy = enemy;
+                UpdateRangeDisplay();
+                return;
+            }
+
+            if (clickedPosition == currentPosition)
+            {
+                isSelected = !isSelected;
+                showAllEnemyRanges = false;
+                selectedEnemy = null;
+                if (isSelected)
+                    CalculateMoveRange();
+                else
+                    UpdateRangeDisplay();
+                return;
+            }
+
+            if (!isSelected)
+            {
+                UpdateRangeDisplay();
+                return;
+            }
+
             if (targetStats != null && targetStats.team == Team.Enemy)
                 TryAttack(targetStats, clickedPosition);
             else
                 Debug.Log("해당 칸은 이미 점유되어 있습니다.");
+            return;
+        }
+
+        if (clickedPosition == currentPosition)
+        {
+            isSelected = !isSelected;
+            showAllEnemyRanges = false;
+            selectedEnemy = null;
+            if (isSelected)
+                CalculateMoveRange();
+            else
+                UpdateRangeDisplay();
+            Debug.Log(isSelected ? "플레이어 선택!" : "플레이어 선택 해제");
+            return;
+        }
+
+        if (!isSelected)
+        {
+            showAllEnemyRanges = false;
+            selectedEnemy = null;
+            UpdateRangeDisplay();
             return;
         }
 
@@ -172,6 +227,7 @@ public class PlayerController : MonoBehaviour
         }
     }
 
+    // BFS로 장애물과 다른 유닛을 피해 이동 가능한 칸을 계산합니다.
     private void CalculateMoveRange()
     {
         reachablePositions.Clear();
@@ -216,6 +272,13 @@ public class PlayerController : MonoBehaviour
         if (gridOverlay == null)
             return;
 
+        if (!isSelected)
+        {
+            UpdateRangeDisplay();
+            return;
+        }
+
+        // 이동 가능한 각 칸을 공격 시작점으로 간주해 이동 후 공격 범위를 구합니다.
         HashSet<Vector2Int> attackRangeCells = new HashSet<Vector2Int>();
         if (!unitStats.hasActed)
         {
@@ -252,6 +315,44 @@ public class PlayerController : MonoBehaviour
         }
 
         gridOverlay.SetHighlights(reachablePositions, attackRangeCells);
+    }
+
+    // 플레이어 선택, 개별 적 선택, Tab 전체 표시 중 현재 상태에 맞춰 범위를 그립니다.
+    private void UpdateRangeDisplay()
+    {
+        if (gridOverlay == null)
+            return;
+
+        if (isSelected)
+        {
+            UpdateHighlights();
+            return;
+        }
+
+        if (selectedEnemy != null)
+        {
+            selectedEnemy.GetReachableRanges(out HashSet<Vector2Int> enemyMoveCells, out HashSet<Vector2Int> enemyAttackCells);
+            gridOverlay.SetHighlights(enemyMoveCells, enemyAttackCells);
+            return;
+        }
+
+        if (showAllEnemyRanges)
+        {
+            HashSet<Vector2Int> allMoveCells = new HashSet<Vector2Int>();
+            HashSet<Vector2Int> allAttackCells = new HashSet<Vector2Int>();
+            EnemyUnitController[] enemies = FindObjectsByType<EnemyUnitController>(FindObjectsSortMode.None);
+            foreach (EnemyUnitController enemy in enemies)
+            {
+                enemy.GetReachableRanges(out HashSet<Vector2Int> enemyMoveCells, out HashSet<Vector2Int> enemyAttackCells);
+                allMoveCells.UnionWith(enemyMoveCells);
+                allAttackCells.UnionWith(enemyAttackCells);
+            }
+
+            gridOverlay.SetHighlights(allMoveCells, allAttackCells);
+            return;
+        }
+
+        gridOverlay.SetHighlights(new HashSet<Vector2Int>(), new HashSet<Vector2Int>());
     }
 
 }

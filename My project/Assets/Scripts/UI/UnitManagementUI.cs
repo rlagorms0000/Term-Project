@@ -15,6 +15,7 @@ public class UnitManagementUI : MonoBehaviour
             Debug.LogError("UnitManagementUI requires a UnitStats component.", this);
     }
 
+    // IMGUI와 마우스 입력의 세로 좌표계를 맞춰 창 위 클릭을 판별합니다.
     public bool IsPointerOverWindow()
     {
         if (Mouse.current == null)
@@ -33,12 +34,13 @@ public class UnitManagementUI : MonoBehaviour
         windowRect = GUI.Window(52731, windowRect, DrawWindow, "유닛 관리");
     }
 
+    // 현재 턴, 유닛 능력치, 강화·장비·이력을 관리 창에 그립니다.
     private void DrawWindow(int windowId)
     {
         TurnManager turnManager = TurnManager.Instance;
         if (turnManager != null)
         {
-            GUILayout.Label(turnManager.PlayerTurn ? "아군 턴" : "적 턴 (행동 없음)");
+            GUILayout.Label($"웨이브 {turnManager.CurrentWave} | {(turnManager.PlayerTurn ? "아군 턴" : "적 턴 (적 생성 및 이동)")}");
             if (turnManager.PlayerTurn && GUILayout.Button("턴 종료"))
                 turnManager.EndPlayerTurn();
         }

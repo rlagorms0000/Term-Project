@@ -76,6 +76,7 @@ public class UnitStats : MonoBehaviour
 
     private void Awake()
     {
+        // 저장된 현재 체력이 최대 체력 범위를 벗어나지 않게 보정합니다.
         currentHealth = Mathf.Clamp(currentHealth, 0, health);
 
         if (progressionHistory == null)
@@ -84,6 +85,7 @@ public class UnitStats : MonoBehaviour
         if (inventory == null)
             inventory = new List<UnitEquipment>();
 
+        // 인벤토리가 비어 있으면 테스트를 위한 기본 장비를 지급합니다.
         if (inventory.Count == 0)
         {
             inventory.Add(new UnitEquipment { itemName = "훈련용 검", slot = EquipmentSlot.Weapon, attackBonus = 3 });
@@ -92,6 +94,7 @@ public class UnitStats : MonoBehaviour
         }
     }
 
+    // 능력치를 강화하고, 변경 내용을 이력에 남깁니다.
     public bool Upgrade(UnitUpgradeType upgradeType)
     {
         string description;
@@ -133,6 +136,7 @@ public class UnitStats : MonoBehaviour
         return true;
     }
 
+    // 장비 슬롯마다 한 아이템만 착용하며, 이미 착용 중인 아이템을 고르면 해제합니다.
     public bool EquipItem(int inventoryIndex)
     {
         if (inventoryIndex < 0 || inventoryIndex >= inventory.Count)
@@ -175,6 +179,7 @@ public class UnitStats : MonoBehaviour
                inventoryIndex == equippedAccessoryIndex;
     }
 
+    // 각 슬롯의 장착 효과를 합산해 유효 능력치에 반영합니다.
     private int GetEquipmentBonus(Func<UnitEquipment, int> getBonus)
     {
         int bonus = 0;
@@ -221,6 +226,7 @@ public class UnitStats : MonoBehaviour
         return EDPS * EHP;
     }
 
+    // 방어력을 피해에서 빼고, 체력이 0이 되면 유닛을 제거합니다.
     public void TakeDamage(int damage)
     {
         int actualDamage = Mathf.Max(damage - EffectiveDefense, 0);

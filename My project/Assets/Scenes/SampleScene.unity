@@ -199,6 +199,7 @@ MonoBehaviour:
   PlayerTurn: 1
   EnemyTurn: 0
   enemyTurnDuration: 0.5
+  enemySpawner: {fileID: 470207238}
 --- !u!114 &459226675
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -242,7 +243,12 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::EnemySpawner
   gridManager: {fileID: 459226671}
   enemyPrefab: {fileID: 919850204245621086, guid: 1974a2518b5902a47a9b458c4d8f4e1a, type: 3}
-  spawnPosition: {x: 0, y: 0}
+  initialEnemiesPerWave: 1
+  wavesPerAdditionalEnemy: 3
+  wavesPerStatIncrease: 3
+  healthIncreasePerTier: 10
+  attackIncreasePerTier: 2
+  defenseIncreasePerTier: 1
 --- !u!4 &470207239
 Transform:
   m_ObjectHideFlags: 0

@@ -9,10 +9,12 @@ public class GridOverlay : MonoBehaviour
     public float lineWidth = 0.025f;
     public Color moveHighlightColor = new Color(0.1f, 0.4f, 1f, 0.35f);
     public Color attackHighlightColor = new Color(1f, 0.1f, 0.1f, 0.45f);
+    public Color objectiveColor = new Color(1f, 0.65f, 0.05f, 0.65f);
 
     private Material lineMaterial;
     private Texture2D highlightTexture;
     private Sprite highlightSprite;
+    private SpriteRenderer objectiveTile;
     private readonly Dictionary<Vector2Int, SpriteRenderer> highlightTiles =
         new Dictionary<Vector2Int, SpriteRenderer>();
 
@@ -41,14 +43,17 @@ public class GridOverlay : MonoBehaviour
         highlightTexture.filterMode = FilterMode.Point;
         highlightSprite = Sprite.Create(highlightTexture, new Rect(0, 0, 1, 1), new Vector2(0.5f, 0.5f), 1f);
         highlightSprite.name = "Runtime Grid Highlight Sprite";
+        CreateObjectiveMarker();
         CreateGridLines();
     }
 
+    // 활성화할 범위 타일만 보이고, 이동 범위가 공격 범위와 겹치면 파란색을 우선합니다.
     public void SetHighlights(IEnumerable<Vector2Int> moveCells, IEnumerable<Vector2Int> attackCells)
     {
         HashSet<Vector2Int> activeCells = new HashSet<Vector2Int>();
+        HashSet<Vector2Int> movementCells = new HashSet<Vector2Int>(moveCells);
 
-        foreach (Vector2Int cell in moveCells)
+        foreach (Vector2Int cell in movementCells)
         {
             if (gridManager.IsInsideGrid(cell))
             {
@@ -59,7 +64,7 @@ public class GridOverlay : MonoBehaviour
 
         foreach (Vector2Int cell in attackCells)
         {
-            if (gridManager.IsInsideGrid(cell))
+            if (gridManager.IsInsideGrid(cell) && !movementCells.Contains(cell))
             {
                 activeCells.Add(cell);
                 SetHighlight(cell, attackHighlightColor);
@@ -89,6 +94,28 @@ public class GridOverlay : MonoBehaviour
         tile.gameObject.SetActive(true);
     }
 
+    // 목표 위치에 화면용 표시 타일을 생성합니다.
+    private void CreateObjectiveMarker()
+    {
+        if (!gridManager.IsInsideGrid(gridManager.objectivePosition))
+        {
+            Debug.LogError($"Objective position {gridManager.objectivePosition} is outside the grid.", this);
+            enabled = false;
+            return;
+        }
+
+        GameObject objectiveObject = new GameObject("Defense Objective");
+        objectiveObject.transform.SetParent(transform, false);
+        objectiveObject.transform.position = gridManager.GetWorldPosition(gridManager.objectivePosition);
+        objectiveObject.transform.localScale = Vector3.one * gridManager.cellSize * 0.9f;
+
+        objectiveTile = objectiveObject.AddComponent<SpriteRenderer>();
+        objectiveTile.sprite = highlightSprite;
+        objectiveTile.color = objectiveColor;
+        objectiveTile.sortingOrder = -1;
+    }
+
+    // 격자 크기와 칸 크기에 맞춰 화면에 표시할 경계선을 만듭니다.
     private void CreateGridLines()
     {
         float cellSize = gridManager.cellSize;
@@ -130,6 +157,7 @@ public class GridOverlay : MonoBehaviour
         line.receiveShadows = false;
     }
 
+    // 런타임에 만든 그래픽 리소스가 씬 종료 후 남지 않도록 해제합니다.
     private void OnDestroy()
     {
         if (lineMaterial != null)

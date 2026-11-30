@@ -11,6 +11,7 @@ GameObject:
   - component: {fileID: 1747163262636250949}
   - component: {fileID: 1291491896422743523}
   - component: {fileID: 7318697088076508721}
+  - component: {fileID: 839900000000000001}
   m_Layer: 0
   m_Name: Enemy
   m_TagString: Untagged
@@ -121,3 +122,15 @@ MonoBehaviour:
   equippedWeaponIndex: -1
   equippedArmorIndex: -1
   equippedAccessoryIndex: -1
+--- !u!114 &839900000000000001
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 919850204245621086}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b48d29b1439447909d7e2bb34ac01f19, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::EnemyUnitController

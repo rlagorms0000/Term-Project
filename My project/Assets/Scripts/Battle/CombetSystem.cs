@@ -20,6 +20,7 @@ public class CombetSystem : MonoBehaviour
             Instance = null;
     }
 
+    // 유효한 적대 대상인지 확인한 뒤 공격력으로 피해를 적용합니다.
     public bool ResolveCombat(UnitStats attacker, UnitStats defender)
     {
         if (attacker == null || defender == null || attacker.team == defender.team || defender.currentHealth <= 0)
