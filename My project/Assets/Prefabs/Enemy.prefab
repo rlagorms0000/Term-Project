@@ -83,7 +83,7 @@ SpriteRenderer:
   m_SortingLayer: 0
   m_SortingOrder: 0
   m_MaskInteraction: 0
-  m_Sprite: {fileID: 7482667652216324306, guid: 311925a002f4447b3a28927169b83ea6, type: 3}
+  m_Sprite: {fileID: -709255013891792481, guid: 5328982b87176b243b54015a2f47fb47, type: 3}
   m_Color: {r: 1, g: 1, b: 1, a: 1}
   m_FlipX: 0
   m_FlipY: 0
@@ -112,16 +112,11 @@ MonoBehaviour:
   defense: 5
   moveRange: 3
   attackRange: 1
-  supportRange: 0
+  supportRange: 1
   criticalChance: 0.1
   criticalMultiplier: 2
   attackPerTurn: 1
-  ZOCRange: 0
   progressionHistory: []
-  inventory: []
-  equippedWeaponIndex: -1
-  equippedArmorIndex: -1
-  equippedAccessoryIndex: -1
 --- !u!114 &839900000000000001
 MonoBehaviour:
   m_ObjectHideFlags: 0

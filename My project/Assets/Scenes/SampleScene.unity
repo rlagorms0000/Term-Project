@@ -132,6 +132,9 @@ GameObject:
   - component: {fileID: 459226673}
   - component: {fileID: 459226674}
   - component: {fileID: 459226675}
+  - component: {fileID: 459226676}
+  - component: {fileID: 459226677}
+  - component: {fileID: 459226678}
   m_Layer: 0
   m_Name: GridManager
   m_TagString: Untagged
@@ -182,8 +185,14 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::GridOverlay
   gridManager: {fileID: 459226671}
+  grassTileSprite: {fileID: -1633361425249767131, guid: c0c95caa006006643995b44788713fa5, type: 3}
+  grassTileRotation: 45
+  grassGroundColor: {r: 0.2, g: 0.55, b: 0.2, a: 1}
   lineColor: {r: 0.65, g: 0.7, b: 0.75, a: 0.8}
   lineWidth: 0.025
+  moveHighlightColor: {r: 0.1, g: 0.4, b: 1, a: 0.35}
+  attackHighlightColor: {r: 1, g: 0.1, b: 0.1, a: 0.45}
+  objectiveColor: {r: 1, g: 0.65, b: 0.05, a: 0.65}
 --- !u!114 &459226674
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -194,7 +203,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 23e3e9df5036daf4586004b066b21d58, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::TurnManager
   PlayerTurn: 1
   EnemyTurn: 0
@@ -210,8 +219,54 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 842fdd76cb636f44b9c6d06838f9b88a, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::CombetSystem
+--- !u!114 &459226676
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 459226670}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d1a8b7f4e3c2498b91d06a24f52a3c11, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::GameEconomy
+  startingMoney: 500
+  moneyPerEnemyKill: 25
+  experiencePerEnemyKill: 50
+--- !u!114 &459226677
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 459226670}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e72b19f8d46a4f5ea2317c8b9d0f6243, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::BaseManagement
+  gridManager: {fileID: 459226671}
+  playerUnitPrefab: {fileID: 100000, guid: 8fa302d1c5e647b1a9247bc81d63e50a, type: 3}
+  infantrySprite: {fileID: 4173253075085570784, guid: 16fc52c9c77598e4e86f37c40073bd07, type: 3}
+  missileSprite: {fileID: 5752594474699944662, guid: 4bfb7bee97e1ff54d8328aebe057c649, type: 3}
+  cavalrySprite: {fileID: -162293567138662143, guid: c8b0b14661ce2c244a352a2f35526f2d, type: 3}
+  medicSprite: {fileID: 2621058453453017290, guid: 812b07fae970dbc4a87f0106fd08936b, type: 3}
+  officerSprite: {fileID: 6043586824061963570, guid: 97d57108516ca674bb0c9f321b8318ff, type: 3}
+--- !u!114 &459226678
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 459226670}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6ac05f9a31d44713bb09cfe28c565a97, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::GameUIManager
 --- !u!1 &470207237
 GameObject:
   m_ObjectHideFlags: 0
@@ -243,9 +298,18 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::EnemySpawner
   gridManager: {fileID: 459226671}
   enemyPrefab: {fileID: 919850204245621086, guid: 1974a2518b5902a47a9b458c4d8f4e1a, type: 3}
-  initialEnemiesPerWave: 1
+  infantrySprite: {fileID: -709255013891792481, guid: 5328982b87176b243b54015a2f47fb47, type: 3}
+  missileSprite: {fileID: -5056791485627906204, guid: ab3ff5522332b3847a9cf6243e51dbd9, type: 3}
+  cavalrySprite: {fileID: 7843526910761263500, guid: 65dd5453425cb4c4aa131ddc08a3076d, type: 3}
+  medicSprite: {fileID: -4060009801417344506, guid: a25dc147a57f1764fad6a7c6cfcd9749, type: 3}
+  officerSprite: {fileID: -8834785722006967691, guid: 6e34b56846588c945b27b4ffedd3f5b8, type: 3}
+  initialEnemiesPerWave: 3
   wavesPerAdditionalEnemy: 3
-  wavesPerStatIncrease: 3
+  enemyIncreaseChangeWave: 15
+  enemiesPerIncreaseBeforeChange: 3
+  enemiesPerIncreaseAfterChange: 5
+  officerStartWave: 16
+  wavesPerStatIncrease: 1
   healthIncreasePerTier: 10
   attackIncreasePerTier: 2
   defenseIncreasePerTier: 1
@@ -415,7 +479,11 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::CameraController
   gridManager: {fileID: 459226671}
-  moveSpeed: 5
+  moveSpeed: 10
+  fastMoveMultiplier: 2
+  minZoom: 2
+  maxZoom: 15
+  zoomSpeed: 0.5
 --- !u!1 &619394800
 GameObject:
   m_ObjectHideFlags: 0
@@ -533,6 +601,8 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PlayerController
   gridManager: {fileID: 459226671}
+  TurnManager: {fileID: 0}
+  useTransformAsStartPosition: 0
 --- !u!212 &2060812623
 SpriteRenderer:
   serializedVersion: 2
@@ -582,8 +652,8 @@ SpriteRenderer:
   m_SortingLayer: 0
   m_SortingOrder: 0
   m_MaskInteraction: 0
-  m_Sprite: {fileID: 7482667652216324306, guid: 311925a002f4447b3a28927169b83ea6, type: 3}
-  m_Color: {r: 0, g: 0.10661459, b: 1, a: 1}
+  m_Sprite: {fileID: 4173253075085570784, guid: 16fc52c9c77598e4e86f37c40073bd07, type: 3}
+  m_Color: {r: 1, g: 1, b: 1, a: 1}
   m_FlipX: 0
   m_FlipY: 0
   m_DrawMode: 0
@@ -619,21 +689,23 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 52e8d1b5f998b9143944c75142a34d5d, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::UnitStats
+  unitType: 0
+  level: 1
+  experience: 0
   health: 100
+  currentHealth: 100
+  team: 0
   attackPower: 10
   defense: 5
   moveRange: 3
   attackRange: 1
-  supportRange: 0
+  supportRange: 1
   criticalChance: 0.1
   criticalMultiplier: 2
   attackPerTurn: 1
-  ZOCRange: 0
+  hasMove: 0
+  hasActed: 0
   progressionHistory: []
-  inventory: []
-  equippedWeaponIndex: -1
-  equippedArmorIndex: -1
-  equippedAccessoryIndex: -1
 --- !u!114 &2060812626
 MonoBehaviour:
   m_ObjectHideFlags: 0

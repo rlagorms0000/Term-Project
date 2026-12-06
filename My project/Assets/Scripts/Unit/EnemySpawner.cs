@@ -5,8 +5,17 @@ public class EnemySpawner : MonoBehaviour
 {
     public GridManager gridManager;
     public GameObject enemyPrefab;
-    [Min(1)] public int initialEnemiesPerWave = 1;
+    public Sprite infantrySprite;
+    public Sprite missileSprite;
+    public Sprite cavalrySprite;
+    public Sprite medicSprite;
+    public Sprite officerSprite;
+    [Min(1)] public int initialEnemiesPerWave = 3;
     [Min(1)] public int wavesPerAdditionalEnemy = 3;
+    [Min(1)] public int enemyIncreaseChangeWave = 15;
+    [Min(1)] public int enemiesPerIncreaseBeforeChange = 3;
+    [Min(1)] public int enemiesPerIncreaseAfterChange = 5;
+    [Min(16)] public int officerStartWave = 16;
     [Min(1)] public int wavesPerStatIncrease = 3;
     [Min(0)] public int healthIncreasePerTier = 10;
     [Min(0)] public int attackIncreasePerTier = 2;
@@ -31,24 +40,94 @@ public class EnemySpawner : MonoBehaviour
         if (gridManager == null || enemyPrefab == null || waveNumber < 1)
             return;
 
-        // 설정된 웨이브 간격마다 생성 수와 능력치 단계를 각각 한 단계 올립니다.
-        int enemiesToSpawn = initialEnemiesPerWave + (waveNumber - 1) / Mathf.Max(1, wavesPerAdditionalEnemy);
+        int increaseSteps = (waveNumber - 1) / Mathf.Max(1, wavesPerAdditionalEnemy);
+        int stepsBeforeChange = (enemyIncreaseChangeWave - 1) / Mathf.Max(1, wavesPerAdditionalEnemy);
+        int earlyIncreases = Mathf.Min(increaseSteps, stepsBeforeChange) * enemiesPerIncreaseBeforeChange;
+        int lateIncreases = Mathf.Max(0, increaseSteps - stepsBeforeChange) * enemiesPerIncreaseAfterChange;
+        int enemiesToSpawn = initialEnemiesPerWave + earlyIncreases + lateIncreases;
         int statTier = (waveNumber - 1) / Mathf.Max(1, wavesPerStatIncrease);
+        List<UnitType> waveComposition = CreateWaveComposition(waveNumber, enemiesToSpawn);
         int spawnedCount = 0;
 
-        for (int i = 0; i < enemiesToSpawn; i++)
+        for (int i = 0; i < waveComposition.Count; i++)
         {
-            if (!TrySpawnFromNextAvailableEdge(statTier))
+            if (!TrySpawnFromNextAvailableEdge(statTier, waveComposition[i]))
                 break;
 
             spawnedCount++;
         }
 
-        Debug.Log($"Wave {waveNumber}: spawned {spawnedCount}/{enemiesToSpawn} enemies.", this);
+        Debug.Log($"Wave {waveNumber}: spawned {spawnedCount}/{enemiesToSpawn} enemies ({string.Join(", ", waveComposition)}).", this);
     }
 
-    // 변을 순서대로 살펴 빈 칸을 찾고, 생성 후 격자 점유를 등록합니다.
-    private bool TrySpawnFromNextAvailableEdge(int statTier)
+    private List<UnitType> CreateWaveComposition(int waveNumber, int enemiesToSpawn)
+    {
+        List<UnitType> regularClasses = new List<UnitType>
+        {
+            UnitType.Infantry,
+            UnitType.Missile,
+            UnitType.Cavalry,
+            UnitType.Medic
+        };
+        List<UnitType> composition = new List<UnitType>(enemiesToSpawn);
+        int officerCount = waveNumber >= officerStartWave ? enemiesToSpawn / 4 : 0;
+        int regularCount = enemiesToSpawn - officerCount;
+
+        while (composition.Count < regularCount)
+        {
+            Shuffle(regularClasses);
+            for (int i = 0; i < regularClasses.Count && composition.Count < regularCount; i++)
+                composition.Add(regularClasses[i]);
+        }
+
+        for (int i = 0; i < officerCount; i++)
+            composition.Add(UnitType.Officer);
+
+        Shuffle(composition);
+        return composition;
+    }
+
+    private static void Shuffle<T>(IList<T> values)
+    {
+        for (int i = values.Count - 1; i > 0; i--)
+        {
+            int swapIndex = Random.Range(0, i + 1);
+            T value = values[i];
+            values[i] = values[swapIndex];
+            values[swapIndex] = value;
+        }
+    }
+
+    private void ApplyClassSprite(GameObject enemy, UnitType unitType)
+    {
+        Sprite sprite;
+        switch (unitType)
+        {
+            case UnitType.Infantry: sprite = infantrySprite; break;
+            case UnitType.Missile: sprite = missileSprite; break;
+            case UnitType.Cavalry: sprite = cavalrySprite; break;
+            case UnitType.Medic: sprite = medicSprite; break;
+            case UnitType.Officer: sprite = officerSprite; break;
+            default: sprite = null; break;
+        }
+
+        if (sprite == null)
+        {
+            Debug.LogWarning($"No enemy sprite is configured for unit type {unitType}.", this);
+            return;
+        }
+
+        foreach (SpriteRenderer spriteRenderer in enemy.GetComponentsInChildren<SpriteRenderer>(true))
+        {
+            spriteRenderer.sprite = sprite;
+            spriteRenderer.color = Color.white;
+            spriteRenderer.enabled = true;
+            spriteRenderer.sortingOrder = Mathf.Max(spriteRenderer.sortingOrder, 1);
+        }
+    }
+
+    // 변을 순서대로 살펴 빈 칸을 찾고, 병과별 능력치와 스프라이트를 적용해 생성합니다.
+    private bool TrySpawnFromNextAvailableEdge(int statTier, UnitType unitType)
     {
         for (int sideOffset = 0; sideOffset < 4; sideOffset++)
         {
@@ -66,11 +145,13 @@ public class EnemySpawner : MonoBehaviour
                 return false;
             }
 
+            stats.ConfigureForClass(unitType);
             stats.team = Team.Enemy;
             stats.health += statTier * healthIncreasePerTier;
             stats.currentHealth = stats.health;
             stats.attackPower += statTier * attackIncreasePerTier;
             stats.defense += statTier * defenseIncreasePerTier;
+            ApplyClassSprite(enemy, stats.unitType);
 
             if (!gridManager.TryOccupyCell(spawnPosition, enemy))
             {

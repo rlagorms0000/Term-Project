@@ -9,9 +9,7 @@ public enum Team
 public enum SupportType
 {
     Heal,
-    additionalAttack,
-    buff,
-    debuff
+    buff
 }
 
 // 유닛의 병과를 구분합니다.

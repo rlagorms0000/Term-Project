@@ -8,6 +8,8 @@ public class TurnManager : MonoBehaviour
     public float enemyTurnDuration = 0.5f;
     public bool GameOver { get; private set; }
     public int CurrentWave { get; private set; }
+    public int WaveTurn { get; private set; }
+    public const int TurnsPerWave = 5;
     public EnemySpawner enemySpawner;
 
     public static TurnManager Instance { get; private set; }
@@ -39,7 +41,9 @@ public class TurnManager : MonoBehaviour
         }
 
         CurrentWave = 1;
+        WaveTurn = 1;
         enemySpawner.SpawnWave(CurrentWave);
+        ResetTeamActions(Team.Player);
     }
 
     private void OnDestroy()
@@ -66,26 +70,31 @@ public class TurnManager : MonoBehaviour
         if (GameOver)
             yield break;
 
-        CurrentWave++;
-        if (enemySpawner == null)
-            enemySpawner = FindFirstObjectByType<EnemySpawner>();
+        EnemyUnitController.ProcessEnemyTurn();
+        if (GameOver)
+            yield break;
 
-        if (enemySpawner == null)
-            Debug.LogError("TurnManager requires an EnemySpawner to run enemy waves.", this);
-        else
-            enemySpawner.SpawnWave(CurrentWave);
-
-        EnemyUnitController[] enemies = FindObjectsByType<EnemyUnitController>(FindObjectsSortMode.None);
-        foreach (EnemyUnitController enemy in enemies)
+        // 다섯 번째 적 턴 처리가 끝나면 다음 웨이브를 시작하고, 그 첫 턴에만 적을 생성합니다.
+        if (WaveTurn >= TurnsPerWave)
         {
-            if (GameOver)
-                yield break;
+            CurrentWave++;
+            WaveTurn = 1;
+            if (enemySpawner == null)
+                enemySpawner = FindFirstObjectByType<EnemySpawner>();
 
-            enemy.MoveTowardObjective();
+            if (enemySpawner == null)
+                Debug.LogError("TurnManager requires an EnemySpawner to run enemy waves.", this);
+            else
+                enemySpawner.SpawnWave(CurrentWave);
+
+            Debug.Log($"Wave {CurrentWave} started. Enemies spawned for turn 1/{TurnsPerWave}.", this);
+        }
+        else
+        {
+            WaveTurn++;
         }
 
-        if (!GameOver)
-            BeginPlayerTurn();
+        BeginPlayerTurn();
     }
 
     private void BeginPlayerTurn()
@@ -108,21 +117,6 @@ public class TurnManager : MonoBehaviour
         Debug.Log("게임 오버: 적 유닛이 방어 목표 칸에 진입했습니다.");
     }
 
-    private void OnGUI()
-    {
-        if (!GameOver)
-            return;
-
-        GUI.Box(new Rect(0, 0, Screen.width, Screen.height), GUIContent.none);
-        GUIStyle style = new GUIStyle(GUI.skin.label)
-        {
-            alignment = TextAnchor.MiddleCenter,
-            fontSize = 36,
-            fontStyle = FontStyle.Bold
-        };
-        GUI.Label(new Rect(0, 0, Screen.width, Screen.height), "게임 오버\n방어 목표가 점령되었습니다.", style);
-    }
-
     // 지정한 팀의 유닛 행동 상태를 초기화해 새 턴을 준비합니다.
     private void ResetTeamActions(Team team)
     {
@@ -135,6 +129,8 @@ public class TurnManager : MonoBehaviour
             unit.hasMove = false;
             unit.hasActed = false;
         }
+
+        UnitStats.ApplyTurnStartSupport(team);
     }
 
     private void SetTurn(Team team)

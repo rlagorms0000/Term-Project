@@ -68,16 +68,17 @@ public class GridManager : MonoBehaviour
         return true;
     }
 
-    // 이동 목적지를 먼저 검사해 적이 점유된 목표 칸을 노려도 게임 오버를 처리합니다.
+    // 목표 칸이 실제로 비어 있어 적이 진입할 수 있을 때만 게임 오버 처리합니다.
     public bool TryMoveOccupant(Vector2Int from, Vector2Int to, GameObject occupant)
     {
         if (occupant == null || !IsInsideGrid(to))
             return false;
 
-        CheckObjectiveEntry(to, occupant);
+        // 플레이어 등 다른 유닛이 막고 있으면 이동 실패이며, 목표 진입으로 보지 않습니다.
         if (IsCellOccupied(to) && occupiedCells[to] != occupant)
             return false;
 
+        CheckObjectiveEntry(to, occupant);
         occupiedCells[to] = occupant;
         if (from != to && occupiedCells.TryGetValue(from, out GameObject currentOccupant) && currentOccupant == occupant)
             occupiedCells.Remove(from);

@@ -5,6 +5,9 @@ using UnityEngine;
 public class GridOverlay : MonoBehaviour
 {
     public GridManager gridManager;
+    public Sprite grassTileSprite;
+    public float grassTileRotation = 45f;
+    public Color grassGroundColor = new Color(0.2f, 0.55f, 0.2f, 1f);
     public Color lineColor = new Color(0.65f, 0.7f, 0.75f, 0.8f);
     public float lineWidth = 0.025f;
     public Color moveHighlightColor = new Color(0.1f, 0.4f, 1f, 0.35f);
@@ -43,8 +46,54 @@ public class GridOverlay : MonoBehaviour
         highlightTexture.filterMode = FilterMode.Point;
         highlightSprite = Sprite.Create(highlightTexture, new Rect(0, 0, 1, 1), new Vector2(0.5f, 0.5f), 1f);
         highlightSprite.name = "Runtime Grid Highlight Sprite";
+        CreateGrassFloor();
         CreateObjectiveMarker();
         CreateGridLines();
+    }
+
+    private void CreateGrassFloor()
+    {
+        if (grassTileSprite == null)
+        {
+            Debug.LogError("GridOverlay requires a grass tile sprite.", this);
+            return;
+        }
+
+        GameObject groundObject = new GameObject("Continuous Grass Ground");
+        groundObject.transform.SetParent(transform, false);
+        groundObject.transform.position = new Vector3(
+            (gridManager.width - 1) * gridManager.cellSize / 2f,
+            (gridManager.height - 1) * gridManager.cellSize / 2f,
+            0f);
+        groundObject.transform.localScale = new Vector3(
+            gridManager.width * gridManager.cellSize,
+            gridManager.height * gridManager.cellSize,
+            1f);
+        SpriteRenderer groundRenderer = groundObject.AddComponent<SpriteRenderer>();
+        groundRenderer.sprite = highlightSprite;
+        groundRenderer.color = grassGroundColor;
+        groundRenderer.sortingOrder = -4;
+
+        Vector2 spriteSize = grassTileSprite.bounds.size;
+        float scaleFactor = gridManager.cellSize / Mathf.Max(spriteSize.x, spriteSize.y);
+        Vector2 scale = Vector2.one * scaleFactor;
+        for (int x = 0; x < gridManager.width; x++)
+        {
+            for (int y = 0; y < gridManager.height; y++)
+            {
+                GameObject floorObject = new GameObject($"Grass Tile {x},{y}");
+                floorObject.transform.SetParent(transform, false);
+                floorObject.transform.localScale = new Vector3(scale.x, scale.y, 1f);
+                floorObject.transform.localRotation = Quaternion.Euler(0f, 0f, grassTileRotation);
+                Vector3 cellCenter = gridManager.GetWorldPosition(new Vector2Int(x, y));
+                Vector3 scaledSpriteCenter = Vector3.Scale(grassTileSprite.bounds.center, floorObject.transform.localScale);
+                floorObject.transform.position = cellCenter - floorObject.transform.localRotation * scaledSpriteCenter;
+
+                SpriteRenderer floorRenderer = floorObject.AddComponent<SpriteRenderer>();
+                floorRenderer.sprite = grassTileSprite;
+                floorRenderer.sortingOrder = -3;
+            }
+        }
     }
 
     // 활성화할 범위 타일만 보이고, 이동 범위가 공격 범위와 겹치면 파란색을 우선합니다.

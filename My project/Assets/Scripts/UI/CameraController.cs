@@ -5,13 +5,14 @@ using UnityEngine.InputSystem;
 public class CameraController : MonoBehaviour
 {
     public GridManager gridManager;
-    public float moveSpeed = 5f;
+    public float moveSpeed = 10f;
     public float fastMoveMultiplier = 2f;
     public float minZoom = 2f;
     public float maxZoom = 15f;
-    public float zoomSpeed = 0.01f;
+    public float zoomSpeed = 0.5f;
 
     private Camera cameraComponent;
+    private Vector2 lastPanMousePosition;
 
     private void Awake()
     {
@@ -21,14 +22,13 @@ public class CameraController : MonoBehaviour
             Debug.LogError("CameraController에 GridManager를 연결해야 합니다.", this);
     }
 
-    // 방향키/WASD로 이동하고, Ctrl+휠로 줌을 조절하며 Shift를 누르면 더 빠르게 이동합니다.
+    // 방향키/WASD, Ctrl+휠, 휠 클릭 드래그 입력을 처리합니다.
     private void Update()
     {
-        if (Keyboard.current == null)
-            return;
-
         HandleZoom();
-        if (gridManager == null)
+        HandleMousePan();
+
+        if (gridManager == null || Keyboard.current == null)
             return;
 
         float x = 0f;
@@ -48,22 +48,49 @@ public class CameraController : MonoBehaviour
         KeepCameraInsideGrid();
     }
 
-    // Ctrl을 누른 상태에서만 휠 입력을 카메라의 orthographic size에 반영합니다.
+    // Ctrl을 누른 상태에서 휠을 굴릴 때, 입력 장치의 스크롤 단위와 관계없이 줌합니다.
     private void HandleZoom()
     {
         if (cameraComponent == null || !cameraComponent.orthographic || Mouse.current == null ||
-            !Keyboard.current.ctrlKey.isPressed)
+            Keyboard.current == null || !Keyboard.current.ctrlKey.isPressed)
             return;
 
         float scroll = Mouse.current.scroll.ReadValue().y;
         if (Mathf.Approximately(scroll, 0f))
             return;
 
-        // 휠을 위로 올리면 size를 줄여 확대하고, 아래로 내리면 size를 키워 축소합니다.
+        // 휠 한 칸마다 설정된 줌 속도만큼 크기를 바꿉니다. 크기가 작아질수록 화면이 확대됩니다.
         cameraComponent.orthographicSize = Mathf.Clamp(
-            cameraComponent.orthographicSize - scroll * zoomSpeed,
+            cameraComponent.orthographicSize - Mathf.Sign(scroll) * zoomSpeed,
             minZoom,
             maxZoom);
+    }
+
+    // 휠 버튼을 누른 채 오른쪽으로 드래그하면 카메라를 왼쪽으로 이동시킵니다.
+    private void HandleMousePan()
+    {
+        if (Mouse.current == null || cameraComponent == null || !cameraComponent.orthographic)
+            return;
+
+        if (Mouse.current.middleButton.wasPressedThisFrame)
+        {
+            lastPanMousePosition = Mouse.current.position.ReadValue();
+            return;
+        }
+
+        if (!Mouse.current.middleButton.isPressed)
+            return;
+
+        Vector2 currentMousePosition = Mouse.current.position.ReadValue();
+        Vector2 mouseDelta = currentMousePosition - lastPanMousePosition;
+        lastPanMousePosition = currentMousePosition;
+
+        // 픽셀 이동량을 월드 좌표로 변환하고 반대 방향으로 카메라를 움직입니다.
+        float worldUnitsPerPixel = cameraComponent.orthographicSize * 2f / Screen.height;
+        transform.position -= new Vector3(mouseDelta.x, mouseDelta.y, 0f) * worldUnitsPerPixel;
+
+        if (gridManager != null)
+            KeepCameraInsideGrid();
     }
 
     // 카메라 중심이 격자 영역을 벗어나지 않게 좌표를 보정합니다.
